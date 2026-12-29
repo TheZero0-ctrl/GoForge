@@ -83,6 +83,9 @@ Planned next steps include:
 
 ## Quick Start
 
+GoForge colors status labels in terminals. Redirected output stays plain.
+Set `NO_COLOR=1` to disable colors interactively.
+
 ```bash
 go build -o bin/goforge ./cmd/goforge
 ./bin/goforge new demo-api

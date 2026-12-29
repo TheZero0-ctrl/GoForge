@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 
 	"goforge/internal/app"
 	"goforge/internal/domain/command"
@@ -173,12 +175,46 @@ func namespaceParent(commandID string) string {
 }
 
 func printResult(stdout, stderr io.Writer, result app.Result) {
+	stdoutColor, stderrColor := useColor(stdout), useColor(stderr)
 	for _, entry := range result.Entries {
-		line := fmt.Sprintf("%s %s", entry.Status, entry.Message)
+		out, color := stdout, stdoutColor
 		if entry.Status == "ERROR" {
-			fmt.Fprintln(stderr, line)
-			continue
+			out, color = stderr, stderrColor
 		}
-		fmt.Fprintln(stdout, line)
+		fmt.Fprintln(out, statusLabel(entry.Status, color), entry.Message)
 	}
+}
+
+func useColor(out io.Writer) bool {
+	file, ok := out.(*os.File)
+	return ok && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb" && term.IsTerminal(int(file.Fd()))
+}
+
+func statusLabel(status string, color bool) string {
+	if !color {
+		return status
+	}
+
+	var code string
+	switch status {
+	case "INFO":
+		code = "36"
+	case "PLAN":
+		code = "34"
+	case "CREATE":
+		code = "32"
+	case "UPDATE":
+		code = "33"
+	case "SKIP":
+		code = "90"
+	case "RUN":
+		code = "35"
+	case "DONE":
+		code = "1;32"
+	case "ERROR":
+		code = "1;31"
+	default:
+		return status
+	}
+	return "\x1b[" + code + "m" + status + "\x1b[0m"
 }
